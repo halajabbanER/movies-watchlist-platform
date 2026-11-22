@@ -187,7 +187,85 @@ export default function MovieDetailsModal({
                     ? info.overview
                     : 'No detailed synopsis available for this title on TMDB yet.'}
                 </p>
+                {info.director && (
+                  <div style={{ marginTop: '10px', fontSize: '0.86rem', color: 'var(--text-main)' }}>
+                    <strong>🎬 Director:</strong> {info.director}
+                  </div>
+                )}
               </div>
+
+              {/* Cast / Actors Section */}
+              {info.cast && info.cast.length > 0 && (
+                <div>
+                  <h4 style={{ fontSize: '1rem', fontWeight: 800, marginBottom: '12px', color: 'var(--text-main)' }}>
+                    <i className="bi bi-people-fill me-2 text-info"></i>
+                    Top Cast & Actors ({info.cast.length})
+                  </h4>
+                  <div
+                    style={{
+                      display: 'flex',
+                      gap: '12px',
+                      overflowX: 'auto',
+                      paddingBottom: '8px'
+                    }}
+                  >
+                    {info.cast.map((actor) => (
+                      <div
+                        key={actor.id || actor.name}
+                        style={{
+                          width: '115px',
+                          flexShrink: 0,
+                          background: 'var(--bg-surface-elevated)',
+                          border: '1px solid var(--border-subtle)',
+                          borderRadius: 'var(--radius-sm)',
+                          overflow: 'hidden',
+                          boxShadow: 'var(--shadow-sm)'
+                        }}
+                      >
+                        <img
+                          src={
+                            actor.profilePath
+                              ? `https://image.tmdb.org/t/p/w185${actor.profilePath}`
+                              : 'https://via.placeholder.com/185x278/e2e8f0/64748b?text=No+Photo'
+                          }
+                          alt={actor.name}
+                          style={{ width: '100%', height: '140px', objectFit: 'cover' }}
+                          loading="lazy"
+                        />
+                        <div style={{ padding: '6px 8px' }}>
+                          <div
+                            style={{
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              color: 'var(--text-main)',
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis'
+                            }}
+                            title={actor.name}
+                          >
+                            {actor.name}
+                          </div>
+                          {actor.character && (
+                            <div
+                              style={{
+                                fontSize: '0.7rem',
+                                color: 'var(--text-muted)',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis'
+                              }}
+                              title={actor.character}
+                            >
+                              {actor.character}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Action Buttons Bar */}
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>

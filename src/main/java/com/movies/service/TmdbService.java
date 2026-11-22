@@ -70,7 +70,7 @@ public class TmdbService {
                 .uri(uriBuilder -> uriBuilder
                         .path("/" + type + "/" + tmdbId)
                         .queryParam("api_key", apiKey)
-                        .queryParam("append_to_response", "videos")
+                        .queryParam("append_to_response", "videos,credits")
                         .build())
                 .retrieve()
                 .body(Map.class);
@@ -129,6 +129,36 @@ public class TmdbService {
             }
         }
         details.put("trailerKey", trailerKey);
+
+        // Extract top cast (actors) and director from credits
+        List<Map<String, Object>> castList = new ArrayList<>();
+        String director = null;
+        Object creditsObj = response.get("credits");
+        if (creditsObj instanceof Map<?, ?> creditsMap) {
+            if (creditsMap.get("cast") instanceof List<?> rawCast) {
+                int limit = Math.min(rawCast.size(), 12);
+                for (int i = 0; i < limit; i++) {
+                    if (rawCast.get(i) instanceof Map<?, ?> actorMap) {
+                        Map<String, Object> actor = new LinkedHashMap<>();
+                        actor.put("id", actorMap.get("id"));
+                        actor.put("name", actorMap.get("name"));
+                        actor.put("character", actorMap.get("character"));
+                        actor.put("profilePath", actorMap.get("profile_path"));
+                        castList.add(actor);
+                    }
+                }
+            }
+            if (creditsMap.get("crew") instanceof List<?> rawCrew) {
+                for (Object c : rawCrew) {
+                    if (c instanceof Map<?, ?> crewMap && "Director".equalsIgnoreCase(String.valueOf(crewMap.get("job")))) {
+                        director = String.valueOf(crewMap.get("name"));
+                        break;
+                    }
+                }
+            }
+        }
+        details.put("cast", castList);
+        details.put("director", director);
 
         return details;
     }
