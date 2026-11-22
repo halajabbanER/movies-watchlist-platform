@@ -82,3 +82,43 @@ npm run build
 
 The server-rendered Thymeleaf landing page is available at `/`. The React application is available at `/app/` after the frontend build.
 
+---
+
+## Architecture & Database Schema
+
+### System Architecture
+- **Backend (`src/main/java/com/movies/`):**
+  - **Framework:** Spring Boot 3.5.16 (Java 21) with layered REST architecture (`controller` -> `service` -> `repository` -> `entity`).
+  - **Security & Auth:** Spring Security (Stateless `SessionCreationPolicy.STATELESS`), JWT Bearer Token authentication (`JwtUtil`, `JwtAuthenticationFilter`), BCrypt password encoding, and role-based access control (`ROLE_USER`, `ROLE_ADMIN`).
+  - **External API Integration:** `TmdbService` connects to TMDB API v3 (`RestClient`) to fetch movies/TV series search results, synopses, posters, genres, director, and cast/actors (`credits`).
+  - **Exception Handling:** Centralized `GlobalExceptionHandler` for validation, duplicate entries, and foreign-key constraints.
+- **Frontend (`frontend/src/`):**
+  - **Stack:** React 19, Vite 6, Bootstrap 5, Bootstrap Icons, custom Light/Dark theme CSS variables.
+  - **Modular Structure:**
+    - `context/AuthContext.jsx` & `services/api.js`: Manages `localStorage` session & automatic `Authorization: Bearer <token>` injection.
+    - `components/auth/AuthScreen.jsx`: Split-screen Login / Register UI.
+    - `components/watchlists/`: Watchlist collections sidebar, movie cards, and watch status tracking (`PLAN_TO_WATCH`, `WATCHING`, `COMPLETED`, `DROPPED`).
+    - `components/tmdb/`: Live TMDB search & `MovieDetailsModal` (overview, director, top cast actors, genres, community reviews).
+    - `components/reviews/` & `components/community/`: 1–10 star reviews, user directory, follow/unfollow, and public watchlists feed.
+    - `components/admin/AdminTab.jsx`: Admin Console for user management (`ROLE_ADMIN` promotion/deletion) and flagged review moderation.
+
+### Database Schema (MySQL 8.4)
+The full SQL definition is available in [docs/schema.sql](docs/schema.sql). Core tables:
+
+| Table | Key Columns & Purpose |
+| :--- | :--- |
+| **`users`** | `id`, `username` (unique), `email` (unique), `password` (BCrypt), `role` (`ROLE_USER` / `ROLE_ADMIN`), `created_at` |
+| **`watchlists`** | `id`, `user_id` (FK -> `users.id`), `title`, `is_public`, `created_at` |
+| **`watchlist_items`** | `id`, `watchlist_id` (FK -> `watchlists.id`), `tmdb_id`, `media_type` (`MOVIE`/`TV`), `title`, `poster_path`, `status`, `added_at` |
+| **`reviews`** | `id`, `user_id` (FK -> `users.id`), `tmdb_id`, `media_type`, `rating` (1–10), `content`, `is_flagged`, `is_hidden`, `created_at` |
+| **`follows`** | `id`, `follower_id` (FK -> `users.id`), `following_id` (FK -> `users.id`), `created_at` |
+
+---
+
+## Live Deployment (Cloud URL)
+
+- **Repository:** https://github.com/halajabbanER/movies-watchlist-platform
+- **Live Cloud URL:** `https://<your-deployed-app-url>` *(Replace with your live Render / Railway / AWS / Azure deployment URL once published)*
+- **Local Access:** `http://localhost:8080/app/` (Spring Boot) or `http://localhost:5173` (Vite Dev Server)
+
+
