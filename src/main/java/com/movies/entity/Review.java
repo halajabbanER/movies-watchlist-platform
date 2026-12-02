@@ -11,7 +11,14 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "reviews")
+@Table(
+    name = "reviews",
+    indexes = {
+        @Index(name = "idx_reviews_media_hidden", columnList = "tmdb_id, media_type, is_hidden"),
+        @Index(name = "idx_reviews_user_id", columnList = "user_id"),
+        @Index(name = "idx_reviews_is_flagged", columnList = "is_flagged")
+    }
+)
 @Getter
 @Setter
 @NoArgsConstructor

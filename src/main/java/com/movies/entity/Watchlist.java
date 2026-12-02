@@ -10,7 +10,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "watchlists")
+@Table(
+    name = "watchlists",
+    indexes = {
+        @Index(name = "idx_watchlists_user_id", columnList = "user_id"),
+        @Index(name = "idx_watchlists_is_public", columnList = "is_public")
+    }
+)
 @Getter
 @Setter
 @NoArgsConstructor

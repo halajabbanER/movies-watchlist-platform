@@ -15,6 +15,9 @@ import java.time.LocalDateTime;
     name = "watchlist_items",
     uniqueConstraints = {
         @UniqueConstraint(name = "uq_watchlist_media", columnNames = {"watchlist_id", "tmdb_id", "media_type"})
+    },
+    indexes = {
+        @Index(name = "idx_items_watchlist_status", columnList = "watchlist_id, status")
     }
 )
 @Getter

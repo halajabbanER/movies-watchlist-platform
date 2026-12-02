@@ -12,6 +12,9 @@ import java.time.LocalDateTime;
     name = "follows",
     uniqueConstraints = {
         @UniqueConstraint(name = "uq_user_follow", columnNames = {"follower_id", "following_id"})
+    },
+    indexes = {
+        @Index(name = "idx_follows_following_id", columnList = "following_id")
     }
 )
 @Getter
