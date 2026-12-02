@@ -5,12 +5,40 @@ export default function MovieDetailsModal({
   movie,
   onClose,
   onAddMovie,
+  onCreateListAndAdd,
+  onFlagReview,
   onOpenReview,
-  canAddToWatchlist
+  canAddToWatchlist,
+  watchlists = [],
+  selectedList = null,
+  onNavigateToWatchlists
 }) {
   const [details, setDetails] = useState(null);
   const [mediaReviews, setMediaReviews] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [targetWatchlistId, setTargetWatchlistId] = useState(
+    () => selectedList?.id || watchlists[0]?.id || ''
+  );
+  const [showNewListForm, setShowNewListForm] = useState(false);
+  const [newListTitle, setNewListTitle] = useState('');
+  const [newListPublic, setNewListPublic] = useState(true);
+  const [isCreatingList, setIsCreatingList] = useState(false);
+
+  const handleCreateListSubmit = async (e) => {
+    e.preventDefault();
+    if (!onCreateListAndAdd || !newListTitle.trim()) return;
+    setIsCreatingList(true);
+    const ok = await onCreateListAndAdd(newListTitle.trim(), newListPublic, info);
+    setIsCreatingList(false);
+    if (ok) {
+      setShowNewListForm(false);
+      setNewListTitle('');
+    }
+  };
+
+  useEffect(() => {
+    setTargetWatchlistId(selectedList?.id || watchlists[0]?.id || '');
+  }, [selectedList, watchlists]);
 
   useEffect(() => {
     if (!movie) return;
@@ -268,15 +296,73 @@ export default function MovieDetailsModal({
               )}
 
               {/* Action Buttons Bar */}
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                {canAddToWatchlist && onAddMovie && (
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+                {canAddToWatchlist && onAddMovie ? (
+                  watchlists.length > 1 ? (
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                      <select
+                        className="form-select form-select-sm"
+                        style={{ width: 'auto', minWidth: '170px' }}
+                        value={targetWatchlistId}
+                        onChange={(e) => setTargetWatchlistId(e.target.value)}
+                        aria-label="Choose collection"
+                      >
+                        {watchlists.map((list) => (
+                          <option key={list.id} value={list.id}>
+                            {list.title} ({list.isPublic ? 'Public' : 'Private'})
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm d-flex align-items-center gap-2"
+                        onClick={() => onAddMovie(info, targetWatchlistId)}
+                      >
+                        <i className="bi bi-plus-circle-fill"></i>
+                        <span>Add to Collection</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm d-flex align-items-center gap-2"
+                      onClick={() => onAddMovie(info, watchlists[0]?.id)}
+                    >
+                      <i className="bi bi-plus-circle-fill"></i>
+                      <span>
+                        {watchlists[0]?.title
+                          ? `Add to "${watchlists[0].title}"`
+                          : 'Add to Current Watchlist'}
+                      </span>
+                    </button>
+                  )
+                ) : onNavigateToWatchlists ? (
                   <button
                     type="button"
-                    className="btn btn-primary btn-sm d-flex align-items-center gap-2"
-                    onClick={() => onAddMovie(info)}
+                    className="btn btn-sm d-flex align-items-center gap-2"
+                    style={{
+                      color: 'var(--accent-amber)',
+                      background: 'rgba(245, 158, 11, 0.1)',
+                      border: '1px dashed var(--accent-amber)'
+                    }}
+                    onClick={() => {
+                      onClose();
+                      onNavigateToWatchlists();
+                    }}
                   >
-                    <i className="bi bi-plus-circle-fill"></i>
-                    <span>Add to Current Watchlist</span>
+                    <i className="bi bi-folder-plus"></i>
+                    <span>Create a collection first</span>
+                  </button>
+                ) : null}
+
+                {onCreateListAndAdd && (
+                  <button
+                    type="button"
+                    className="btn btn-outline-info btn-sm d-flex align-items-center gap-1"
+                    onClick={() => setShowNewListForm((prev) => !prev)}
+                  >
+                    <i className="bi bi-folder-plus"></i>
+                    <span>{showNewListForm ? 'Cancel New List' : '+ New Collection'}</span>
                   </button>
                 )}
 
@@ -294,6 +380,44 @@ export default function MovieDetailsModal({
                   </button>
                 )}
               </div>
+
+              {showNewListForm && onCreateListAndAdd && (
+                <form
+                  onSubmit={handleCreateListSubmit}
+                  style={{
+                    background: 'var(--bg-surface-elevated)',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: 'var(--radius-sm)',
+                    padding: '12px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px'
+                  }}
+                >
+                  <input
+                    type="text"
+                    placeholder="New collection name..."
+                    value={newListTitle}
+                    onChange={(e) => setNewListTitle(e.target.value)}
+                    required
+                    style={{ marginBottom: 0 }}
+                  />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0, cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={newListPublic}
+                        onChange={(e) => setNewListPublic(e.target.checked)}
+                        style={{ width: 'auto', margin: 0 }}
+                      />
+                      <span>Public collection</span>
+                    </label>
+                    <button type="submit" className="btn btn-primary btn-sm" disabled={isCreatingList || !newListTitle.trim()}>
+                      {isCreatingList ? 'Creating...' : 'Create & Add'}
+                    </button>
+                  </div>
+                </form>
+              )}
 
               {/* Community Reviews for this Title */}
               <div>
@@ -317,13 +441,37 @@ export default function MovieDetailsModal({
                           padding: '12px'
                         }}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', alignItems: 'center' }}>
                           <strong style={{ fontSize: '0.88rem' }}>
-                            {rev.user?.username || 'Community Member'}
+                            {rev.username || rev.user?.username || 'Community Member'}
                           </strong>
-                          <span style={{ color: 'var(--accent-amber)', fontWeight: 800, fontSize: '0.88rem' }}>
-                            ★ {rev.rating} / 10
-                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ color: 'var(--accent-amber)', fontWeight: 800, fontSize: '0.88rem' }}>
+                              ★ {rev.rating} / 10
+                            </span>
+                            {onFlagReview && (
+                              rev.isFlagged ? (
+                                <span style={{ fontSize: '0.72rem', color: 'var(--accent-rose)', fontWeight: 700 }}>
+                                  🚩 Flagged
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  style={{ padding: '2px 7px', fontSize: '0.72rem' }}
+                                  onClick={() => {
+                                    onFlagReview(rev.id);
+                                    setMediaReviews((prev) =>
+                                      prev.map((r) => (r.id === rev.id ? { ...r, isFlagged: true } : r))
+                                    );
+                                  }}
+                                  title="Report this review"
+                                >
+                                  🚩 Flag
+                                </button>
+                              )
+                            )}
+                          </div>
                         </div>
                         <p style={{ fontSize: '0.86rem', color: 'var(--text-muted)', margin: 0 }}>
                           {rev.content}

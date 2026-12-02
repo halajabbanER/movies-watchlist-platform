@@ -38,7 +38,7 @@ export async function apiRequest(url, options = {}, retries = 1) {
         await new Promise((resolve) => setTimeout(resolve, 1200));
         return apiRequest(url, options, retries - 1);
       }
-      throw new Error('فشل الاتصال بالسيرفر: يرجى التحقق من الاتصال أو المحاولة لاحقاً');
+      throw new Error('فشل الاتصال بالسيرفر: تأكد من اتصالك بالإنترنت أو أن الخادم يعمل.');
     }
     throw err;
   }

@@ -10,6 +10,7 @@ export default function AdminTab({ notify }) {
   const [systemHealth, setSystemHealth] = useState(null);
   const [loading, setLoading] = useState(false);
   const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [mediaTitles, setMediaTitles] = useState({});
 
   // Fetch admin data
   const loadAdminData = async () => {
@@ -46,6 +47,24 @@ export default function AdminTab({ notify }) {
   useEffect(() => {
     loadAdminData();
   }, []);
+
+  useEffect(() => {
+    const missing = flaggedReviews.filter(
+      (r) => !r.mediaTitle && r.tmdbId && !mediaTitles[`${r.mediaType}-${r.tmdbId}`]
+    );
+    if (missing.length === 0) return;
+
+    missing.forEach((r) => {
+      const key = `${r.mediaType}-${r.tmdbId}`;
+      apiRequest(`${API_BASE}/tmdb/details/${r.mediaType || 'MOVIE'}/${r.tmdbId}`)
+        .then((details) => {
+          if (details?.title) {
+            setMediaTitles((prev) => ({ ...prev, [key]: details.title }));
+          }
+        })
+        .catch(() => {});
+    });
+  }, [flaggedReviews]);
 
   // User Actions
   const handleToggleUserRole = async (targetUser) => {
@@ -349,7 +368,12 @@ export default function AdminTab({ notify }) {
                           👁️ Hidden
                         </span>
                       )}
-                      <strong>TMDB #{rev.tmdbId} ({rev.mediaType})</strong>
+                      <strong>
+                        {rev.mediaTitle || mediaTitles[`${rev.mediaType}-${rev.tmdbId}`] || `TMDB #${rev.tmdbId}`} ({rev.mediaType})
+                      </strong>
+                      <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                        by @{rev.username || rev.user?.username || 'Unknown'}
+                      </span>
                       <span style={{ fontSize: '0.85rem', color: 'var(--text-faint)' }}>
                         Review ID: #{rev.id}
                       </span>

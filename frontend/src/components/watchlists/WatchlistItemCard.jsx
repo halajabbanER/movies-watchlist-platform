@@ -6,7 +6,9 @@ export default function WatchlistItemCard({
   onUpdateStatus,
   onRemove,
   onOpenReview,
-  onViewDetails
+  onViewDetails,
+  otherWatchlists = [],
+  onCopyToList
 }) {
   const posterUrl = item.posterPath
     ? (item.posterPath.startsWith('http') ? item.posterPath : `${TMDB_IMG}${item.posterPath}`)
@@ -85,6 +87,27 @@ export default function WatchlistItemCard({
             ✕
           </button>
         </div>
+
+        {otherWatchlists.length > 0 && onCopyToList && (
+          <select
+            className="status-select-control"
+            style={{ marginTop: '6px', marginBottom: 0, fontSize: '0.76rem' }}
+            value=""
+            onChange={(e) => {
+              if (e.target.value) {
+                onCopyToList(item, e.target.value);
+              }
+            }}
+            title="Copy to another collection"
+          >
+            <option value="">📁 Copy to another list...</option>
+            {otherWatchlists.map((list) => (
+              <option key={list.id} value={list.id}>
+                + {list.title}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
     </div>
   );

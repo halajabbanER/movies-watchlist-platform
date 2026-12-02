@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import Navbar from '../layout/Navbar';
+import Footer from '../layout/Footer';
 import Toast from '../common/Toast';
 
-export default function AuthScreen({ theme, toggleTheme, toast, notify }) {
+export default function AuthScreen({ theme, toggleTheme, toast, notify, onBackToLanding }) {
   const { login, register, authError, setAuthError, isSubmittingAuth } = useAuth();
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
   const [showPassword, setShowPassword] = useState(false);
@@ -42,14 +43,26 @@ export default function AuthScreen({ theme, toggleTheme, toast, notify }) {
   return (
     <div className="app-container">
       <Toast toast={toast} />
-      <Navbar theme={theme} toggleTheme={toggleTheme} />
+      <Navbar theme={theme} toggleTheme={toggleTheme} onBrandClick={onBackToLanding} />
+
+      {onBackToLanding && (
+        <div style={{ marginTop: '8px', marginBottom: '4px' }}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={onBackToLanding}
+          >
+            ← Back to Overview
+          </button>
+        </div>
+      )}
 
       <div className="auth-split-wrapper">
         {/* ================= LEFT COLUMN: PROJECT SHOWCASE & ABOUT ================= */}
         <div className="auth-showcase-column">
           <div className="auth-showcase-badge">
-            <i className="bi bi-stars text-warning"></i>
-            <span>Next-Gen Cinema & Series Watchlist Platform</span>
+            <span className="badge-pulse-dot"></span>
+            <span>Cinema & TV Platform</span>
           </div>
 
           <h1 className="auth-showcase-title">
@@ -287,6 +300,8 @@ export default function AuthScreen({ theme, toggleTheme, toast, notify }) {
           </div>
         </div>
       </div>
+
+      <Footer />
     </div>
   );
 }

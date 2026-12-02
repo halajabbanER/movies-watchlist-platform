@@ -1,6 +1,7 @@
 package com.movies.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -33,6 +34,16 @@ public class Watchlist {
     @JoinColumn(name = "user_id", nullable = false)
     @com.fasterxml.jackson.annotation.JsonIgnore
     private User user;
+
+    @JsonProperty("username")
+    public String getUsername() {
+        return user != null ? user.getUsername() : null;
+    }
+
+    @JsonProperty("ownerId")
+    public Long getOwnerId() {
+        return user != null ? user.getId() : null;
+    }
 
     @Column(nullable = false, length = 100)
     private String title;

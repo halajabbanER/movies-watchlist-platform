@@ -9,9 +9,13 @@ export default function WatchlistsTab({
   items,
   onSelectList,
   onCreateList,
+  onUpdateList,
   onDeleteList,
   onUpdateItemStatus,
   onRemoveItem,
+  onAddMovie,
+  onCreateListAndAdd,
+  onFlagReview,
   onOpenReview,
   onNavigateToSearch,
   onQuickSearch
@@ -37,6 +41,7 @@ export default function WatchlistsTab({
         selectedList={selectedList}
         onSelectList={onSelectList}
         onCreateList={onCreateList}
+        onUpdateList={onUpdateList}
         onDeleteList={onDeleteList}
         onQuickSearch={onQuickSearch}
       />
@@ -104,12 +109,16 @@ export default function WatchlistsTab({
 
           {!selectedList ? (
             <div className="empty-placeholder">
-              <div className="empty-placeholder-icon">📽️</div>
+              <div className="empty-placeholder-icon">
+                <i className="bi bi-film text-muted"></i>
+              </div>
               <p>Select a collection on the left or create a new one to view your saved movies.</p>
             </div>
           ) : displayedItems.length === 0 ? (
             <div className="empty-placeholder">
-              <div className="empty-placeholder-icon">🍿</div>
+              <div className="empty-placeholder-icon">
+                <i className="bi bi-collection-play text-muted"></i>
+              </div>
               <p>
                 {items.length === 0
                   ? 'This collection is empty! Search and add movies from TMDB.'
@@ -121,7 +130,7 @@ export default function WatchlistsTab({
                   style={{ marginTop: '14px' }}
                   onClick={onNavigateToSearch}
                 >
-                  🔍 Discover Movies on TMDB
+                  <i className="bi bi-search me-1"></i> Discover Movies on TMDB
                 </button>
               )}
             </div>
@@ -135,6 +144,8 @@ export default function WatchlistsTab({
                   onRemove={onRemoveItem}
                   onOpenReview={onOpenReview}
                   onViewDetails={(it) => setSelectedItemForDetails(it)}
+                  otherWatchlists={watchlists.filter((w) => Number(w.id) !== Number(selectedList?.id))}
+                  onCopyToList={onAddMovie}
                 />
               ))}
             </div>
@@ -147,6 +158,8 @@ export default function WatchlistsTab({
           movie={selectedItemForDetails}
           onClose={() => setSelectedItemForDetails(null)}
           onOpenReview={onOpenReview}
+          onFlagReview={onFlagReview}
+          onCreateListAndAdd={onCreateListAndAdd}
           canAddToWatchlist={false}
         />
       )}

@@ -19,7 +19,7 @@ public class ReviewService {
     private final UserRepository userRepository;
 
     @Transactional
-    public Review createReview(Long userId, Long tmdbId, MediaType mediaType, Integer rating, String content) {
+    public Review createReview(Long userId, Long tmdbId, MediaType mediaType, String mediaTitle, Integer rating, String content) {
         if (rating == null || rating < 1 || rating > 10) {
             throw new IllegalArgumentException("Rating must be between 1 and 10");
         }
@@ -31,6 +31,7 @@ public class ReviewService {
                 .user(user)
                 .tmdbId(tmdbId)
                 .mediaType(mediaType)
+                .mediaTitle(mediaTitle)
                 .rating(rating)
                 .content(content)
                 .isFlagged(false)

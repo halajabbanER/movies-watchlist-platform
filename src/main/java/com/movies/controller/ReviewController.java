@@ -24,6 +24,7 @@ public class ReviewController {
                 request.getUserId(),
                 request.getTmdbId(),
                 request.getMediaType(),
+                request.getMediaTitle(),
                 request.getRating(),
                 request.getContent()
         );

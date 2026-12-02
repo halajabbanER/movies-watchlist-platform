@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="60%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1c1917"/>
+      <stop offset="100%" stop-color="#0c0a09"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded Base Icon -->
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" fill="none" stroke="#f59e0b" stroke-width="2" stroke-opacity="0.45"/>
+  
+  <!-- Film Strip / Camera Roll Motif -->
+  <g fill="url(#gold)" transform="translate(12, 12)">
+    <!-- Movie Projector / Reel Shape -->
+    <path d="M4 6 C4 3.79 5.79 2 8 2 L32 2 C34.21 2 36 3.79 36 6 L36 34 C36 36.21 34.21 38 32 38 L8 38 C5.79 38 4 36.21 4 34 Z" fill="#292524" stroke="url(#gold)" stroke-width="2.5"/>
+    <!-- Film sprocket holes -->
+    <rect x="7" y="5" width="4" height="4" rx="1" fill="url(#gold)"/>
+    <rect x="7" y="13" width="4" height="4" rx="1" fill="url(#gold)"/>
+    <rect x="7" y="21" width="4" height="4" rx="1" fill="url(#gold)"/>
+    <rect x="7" y="29" width="4" height="4" rx="1" fill="url(#gold)"/>
+    
+    <rect x="29" y="5" width="4" height="4" rx="1" fill="url(#gold)"/>
+    <rect x="29" y="13" width="4" height="4" rx="1" fill="url(#gold)"/>
+    <rect x="29" y="21" width="4" height="4" rx="1" fill="url(#gold)"/>
+    <rect x="29" y="29" width="4" height="4" rx="1" fill="url(#gold)"/>
+    
+    <!-- Play Triangle in Center -->
+    <polygon points="17,14 26,20 17,26" fill="url(#gold)"/>
+  </g>
+</svg>

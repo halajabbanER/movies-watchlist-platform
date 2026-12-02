@@ -1,13 +1,55 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { API_BASE, apiRequest } from '../../services/api';
 
 export default function ReviewsTab({
   reviews,
   reviewForm,
   setReviewForm,
   onAddReview,
+  onUpdateReview,
   onDeleteReview,
   onFlagReview
 }) {
+  const [mediaTitles, setMediaTitles] = useState({});
+  const [editingReviewId, setEditingReviewId] = useState(null);
+  const [editRating, setEditRating] = useState(9);
+  const [editContent, setEditContent] = useState('');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+
+  const startEditingReview = (rev) => {
+    setEditingReviewId(rev.id);
+    setEditRating(rev.rating || 9);
+    setEditContent(rev.content || '');
+  };
+
+  const handleEditReviewSubmit = async (e, reviewId) => {
+    e.preventDefault();
+    if (!editContent.trim() || !onUpdateReview) return;
+    setIsSavingEdit(true);
+    const ok = await onUpdateReview(reviewId, editRating, editContent.trim());
+    setIsSavingEdit(false);
+    if (ok) {
+      setEditingReviewId(null);
+    }
+  };
+
+  useEffect(() => {
+    const missing = reviews.filter(
+      (r) => !r.mediaTitle && r.tmdbId && !mediaTitles[`${r.mediaType}-${r.tmdbId}`]
+    );
+    if (missing.length === 0) return;
+
+    missing.forEach((r) => {
+      const key = `${r.mediaType}-${r.tmdbId}`;
+      apiRequest(`${API_BASE}/tmdb/details/${r.mediaType || 'MOVIE'}/${r.tmdbId}`)
+        .then((details) => {
+          if (details?.title) {
+            setMediaTitles((prev) => ({ ...prev, [key]: details.title }));
+          }
+        })
+        .catch(() => {});
+    });
+  }, [reviews]);
   const ratingLabel = (val) => {
     if (val >= 10) return 'Masterpiece! 🏆';
     if (val >= 9) return 'Incredible! ⭐';
@@ -120,7 +162,21 @@ export default function ReviewsTab({
                     >
                       {rev.mediaType}
                     </span>
-                    <strong>TMDB Item #{rev.tmdbId}</strong>
+                    <strong>
+                      {rev.mediaTitle || mediaTitles[`${rev.mediaType}-${rev.tmdbId}`] || `TMDB Item #${rev.tmdbId}`}
+                    </strong>
+                    {(rev.username || rev.user?.username) && (
+                      <span
+                        style={{
+                          marginLeft: '8px',
+                          fontSize: '0.82rem',
+                          color: 'var(--text-muted)',
+                          fontWeight: 600
+                        }}
+                      >
+                        by @{rev.username || rev.user?.username}
+                      </span>
+                    )}
                     {rev.isFlagged && (
                       <span
                         style={{
@@ -145,42 +201,97 @@ export default function ReviewsTab({
                   </span>
                 </div>
 
-                <p className="review-text-content">{rev.content}</p>
+                {editingReviewId === rev.id ? (
+                  <form
+                    onSubmit={(e) => handleEditReviewSubmit(e, rev.id)}
+                    style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '10px' }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+                        SCORE: ⭐ {editRating} / 10
+                      </span>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--accent-amber)', fontWeight: 700 }}>
+                        {ratingLabel(editRating)}
+                      </span>
+                    </div>
+                    <div className="stars-picker" style={{ marginBottom: 0 }}>
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((star) => (
+                        <span
+                          key={star}
+                          className={`star-choice ${star <= editRating ? 'active' : ''}`}
+                          onClick={() => setEditRating(star)}
+                          title={`Rate ${star}/10`}
+                        >
+                          ★
+                        </span>
+                      ))}
+                    </div>
+                    <textarea
+                      rows="3"
+                      value={editContent}
+                      onChange={(e) => setEditContent(e.target.value)}
+                      required
+                      style={{ marginBottom: 0 }}
+                    />
+                    <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setEditingReviewId(null)}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="btn btn-primary btn-sm"
+                        disabled={isSavingEdit}
+                      >
+                        {isSavingEdit ? 'Saving...' : 'Save Changes'}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <p className="review-text-content">{rev.content}</p>
 
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginTop: '12px',
-                    fontSize: '0.78rem',
-                    color: 'var(--text-faint)'
-                  }}
-                >
-                  <span>
-                    Published: {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : 'Recent'}
-                  </span>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      style={{ padding: '3px 8px', fontSize: '0.75rem' }}
-                      onClick={() => onFlagReview(rev.id)}
-                      title="Flag this review"
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginTop: '12px',
+                        fontSize: '0.78rem',
+                        color: 'var(--text-faint)'
+                      }}
                     >
-                      🚩 Flag
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-sm"
-                      style={{ padding: '3px 8px', fontSize: '0.75rem' }}
-                      onClick={() => onDeleteReview(rev.id)}
-                      title="Delete review"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
+                      <span>
+                        Published: {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : 'Recent'}
+                      </span>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        {onUpdateReview && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            style={{ padding: '3px 8px', fontSize: '0.75rem' }}
+                            onClick={() => startEditingReview(rev)}
+                            title="Edit this review"
+                          >
+                            ✏️ Edit
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          style={{ padding: '3px 8px', fontSize: '0.75rem' }}
+                          onClick={() => onDeleteReview(rev.id)}
+                          title="Delete review"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             ))}
           </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_BASE, apiRequest, TMDB_IMG } from '../../services/api';
+import MovieDetailsModal from '../tmdb/MovieDetailsModal';
 
 const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #6366f1, #3b82f6)',
@@ -23,8 +24,16 @@ export default function CommunityTab({
   followingList,
   currentUserId,
   onFollowUser,
-  onUnfollowUser
+  onUnfollowUser,
+  watchlists = [],
+  selectedList = null,
+  onAddMovie,
+  onCreateListAndAdd,
+  onFlagReview,
+  onOpenReview,
+  onNavigateToWatchlists
 }) {
+  const [selectedMovieForDetails, setSelectedMovieForDetails] = useState(null);
   const [communityTab, setCommunityTab] = useState('all'); // 'all' | 'following' | 'publicLists'
   const [allUsers, setAllUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
@@ -454,20 +463,63 @@ export default function CommunityTab({
                     boxShadow: 'var(--shadow-sm)'
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '10px', flexWrap: 'wrap' }}>
                     <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <strong style={{ fontSize: '1.1rem', color: 'var(--text-main)' }}>
                           🌐 {list.title}
                         </strong>
                         <span className="badge-pill badge-rating">
                           {list.items ? list.items.length : 0} titles
                         </span>
+                        {list.username && (
+                          <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                            by @{list.username}
+                          </span>
+                        )}
                       </div>
                       <div style={{ fontSize: '0.78rem', color: 'var(--text-faint)', marginTop: '3px' }}>
                         Created: {list.createdAt ? new Date(list.createdAt).toLocaleDateString() : 'Recent'} • Collection #{list.id}
                       </div>
                     </div>
+
+                    {list.ownerId && (
+                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                        <button
+                          type="button"
+                          className="btn btn-outline-secondary btn-sm"
+                          onClick={() => {
+                            const ownerObj = allUsers.find((u) => Number(u.id) === Number(list.ownerId)) || {
+                              id: list.ownerId,
+                              username: list.username || `User #${list.ownerId}`
+                            };
+                            handleOpenUserProfile(ownerObj, 'watchlists');
+                          }}
+                        >
+                          <i className="bi bi-person-circle me-1"></i>
+                          <span>View Profile</span>
+                        </button>
+                        {Number(list.ownerId) !== Number(currentUserId) && (
+                          followingIds.has(Number(list.ownerId)) ? (
+                            <button
+                              type="button"
+                              className="btn btn-outline-success btn-sm"
+                              onClick={() => onUnfollowUser(list.ownerId)}
+                            >
+                              ✓ Following
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              onClick={() => onFollowUser(list.ownerId)}
+                            >
+                              + Follow
+                            </button>
+                          )
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {!list.items || list.items.length === 0 ? (
@@ -479,6 +531,8 @@ export default function CommunityTab({
                       {list.items.map((item) => (
                         <div
                           key={item.id}
+                          onClick={() => setSelectedMovieForDetails(item)}
+                          title={`Click to view details for ${item.title}`}
                           style={{
                             width: '110px',
                             flexShrink: 0,
@@ -486,7 +540,8 @@ export default function CommunityTab({
                             overflow: 'hidden',
                             background: 'var(--bg-surface)',
                             border: '1px solid var(--border-subtle)',
-                            boxShadow: 'var(--shadow-sm)'
+                            boxShadow: 'var(--shadow-sm)',
+                            cursor: 'pointer'
                           }}
                         >
                           <img
@@ -650,13 +705,16 @@ export default function CommunityTab({
                           {list.items.map((item) => (
                             <div
                               key={item.id}
+                              onClick={() => setSelectedMovieForDetails(item)}
+                              title={`Click to view details for ${item.title}`}
                               style={{
                                 width: '100px',
                                 flexShrink: 0,
                                 borderRadius: 'var(--radius-sm)',
                                 overflow: 'hidden',
                                 background: 'var(--bg-surface)',
-                                border: '1px solid var(--border-subtle)'
+                                border: '1px solid var(--border-subtle)',
+                                cursor: 'pointer'
                               }}
                             >
                               <img
@@ -733,6 +791,20 @@ export default function CommunityTab({
             )}
           </div>
         </div>
+      )}
+      {selectedMovieForDetails && (
+        <MovieDetailsModal
+          movie={selectedMovieForDetails}
+          onClose={() => setSelectedMovieForDetails(null)}
+          onAddMovie={onAddMovie}
+          onOpenReview={onOpenReview}
+          canAddToWatchlist={watchlists.length > 0}
+          watchlists={watchlists}
+          selectedList={selectedList}
+          onCreateListAndAdd={onCreateListAndAdd}
+          onFlagReview={onFlagReview}
+          onNavigateToWatchlists={onNavigateToWatchlists}
+        />
       )}
     </div>
   );

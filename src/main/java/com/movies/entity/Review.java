@@ -1,6 +1,7 @@
 package com.movies.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.movies.entity.enums.MediaType;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Max;
@@ -42,6 +43,14 @@ public class Review {
     @Enumerated(EnumType.STRING)
     @Column(name = "media_type", nullable = false)
     private MediaType mediaType;
+
+    @Column(name = "media_title")
+    private String mediaTitle;
+
+    @JsonProperty("username")
+    public String getUsername() {
+        return user != null ? user.getUsername() : null;
+    }
 
     @Min(1)
     @Max(10)

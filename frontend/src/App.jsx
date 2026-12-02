@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from './context/AuthContext';
 import { API_BASE, apiRequest } from './services/api';
 import Navbar from './components/layout/Navbar';
+import Footer from './components/layout/Footer';
 import Toast from './components/common/Toast';
+import LandingPage from './components/layout/LandingPage';
 import AuthScreen from './components/auth/AuthScreen';
 import WatchlistsTab from './components/watchlists/WatchlistsTab';
 import TmdbSearchTab from './components/tmdb/TmdbSearchTab';
@@ -12,6 +14,7 @@ import AdminTab from './components/admin/AdminTab';
 
 export default function App() {
   const { currentUser, userId } = useAuth();
+  const [showAuthScreen, setShowAuthScreen] = useState(false);
   const [activeTab, setActiveTab] = useState('watchlists'); // 'watchlists' | 'search' | 'reviews' | 'community'
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'light');
   const [toast, setToast] = useState(null);
@@ -33,6 +36,7 @@ export default function App() {
   const [reviewForm, setReviewForm] = useState({
     tmdbId: '',
     mediaType: 'MOVIE',
+    mediaTitle: '',
     rating: 9,
     content: ''
   });
@@ -42,6 +46,22 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('theme', theme);
   }, [theme]);
+
+  // Dynamic Document Title based on active tab and state
+  useEffect(() => {
+    if (!currentUser) {
+      document.title = 'Sign In | CineTrack Platform';
+      return;
+    }
+    const tabTitles = {
+      watchlists: selectedList ? `${selectedList.title} | CineTrack` : 'My Watchlists | CineTrack',
+      search: searchQuery ? `Search "${searchQuery}" | CineTrack` : 'Discover Movies & Series | CineTrack',
+      reviews: 'Reviews & Ratings | CineTrack',
+      community: 'Community Directory | CineTrack',
+      admin: 'Admin Console | CineTrack'
+    };
+    document.title = tabTitles[activeTab] || 'CineTrack Platform';
+  }, [activeTab, currentUser, selectedList, searchQuery]);
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
@@ -121,15 +141,51 @@ export default function App() {
   // Watchlist Actions
   const handleCreateList = async (title, isPublic) => {
     try {
-      await apiRequest(`${API_BASE}/watchlists`, {
+      const created = await apiRequest(`${API_BASE}/watchlists`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: Number(userId), title, isPublic })
       });
       notify('New collection created successfully!');
       loadUserData();
+      return created;
     } catch (err) {
       notify(err.message, true);
+      return null;
+    }
+  };
+
+  const handleCreateListAndAdd = async (title, isPublic, movie) => {
+    const trimmed = (title || '').trim();
+    if (!trimmed) {
+      notify('Please enter a collection name', true);
+      return false;
+    }
+    try {
+      const created = await apiRequest(`${API_BASE}/watchlists`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: Number(userId), title: trimmed, isPublic: Boolean(isPublic) })
+      });
+      await apiRequest(`${API_BASE}/watchlist-items`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          watchlistId: Number(created.id),
+          userId: Number(userId),
+          tmdbId: Number(movie.tmdbId),
+          mediaType: movie.mediaType,
+          title: movie.title,
+          posterPath: movie.posterPath || null
+        })
+      });
+      await loadUserData();
+      setSelectedList(created);
+      notify(`Created "${created.title}" and added "${movie.title}"!`);
+      return true;
+    } catch (err) {
+      notify(err.message, true);
+      return false;
     }
   };
 
@@ -141,6 +197,28 @@ export default function App() {
       loadUserData();
     } catch (err) {
       notify(err.message, true);
+    }
+  };
+
+  const handleUpdateList = async (id, title, isPublic) => {
+    const trimmed = (title || '').trim();
+    if (!trimmed) {
+      notify('Collection title cannot be empty', true);
+      return false;
+    }
+    try {
+      const updated = await apiRequest(`${API_BASE}/watchlists/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: Number(userId), title: trimmed, isPublic: Boolean(isPublic) })
+      });
+      setWatchlists((prev) => prev.map((l) => (l.id === id ? updated : l)));
+      setSelectedList((prev) => (prev?.id === id ? updated : prev));
+      notify(`Updated collection "${updated.title}"!`);
+      return true;
+    } catch (err) {
+      notify(err.message, true);
+      return false;
     }
   };
 
@@ -202,8 +280,12 @@ export default function App() {
     }
   };
 
-  const handleAddFromSearch = async (movie) => {
-    if (!selectedList?.id) {
+  const handleAddFromSearch = async (movie, targetWatchlistId) => {
+    const resolvedId = targetWatchlistId || selectedList?.id;
+    const targetList =
+      watchlists.find((w) => Number(w.id) === Number(resolvedId)) || selectedList;
+
+    if (!targetList?.id) {
       notify('Please select or create a watchlist first!', true);
       return;
     }
@@ -212,7 +294,7 @@ export default function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          watchlistId: Number(selectedList.id),
+          watchlistId: Number(targetList.id),
           userId: Number(userId),
           tmdbId: Number(movie.tmdbId),
           mediaType: movie.mediaType,
@@ -221,8 +303,10 @@ export default function App() {
         })
       });
 
-      setItems((prev) => [...prev, data]);
-      notify(`Added "${movie.title}" to "${selectedList.title}"!`);
+      if (Number(targetList.id) === Number(selectedList?.id)) {
+        setItems((prev) => [...prev, data]);
+      }
+      notify(`Added "${movie.title}" to "${targetList.title}"!`);
     } catch (err) {
       notify(err.message, true);
     }
@@ -239,12 +323,13 @@ export default function App() {
           userId: Number(userId),
           tmdbId: Number(reviewForm.tmdbId),
           mediaType: reviewForm.mediaType,
+          mediaTitle: reviewForm.mediaTitle || null,
           rating: Number(reviewForm.rating),
           content: reviewForm.content
         })
       });
       setReviews((prev) => [data, ...prev]);
-      setReviewForm({ tmdbId: '', mediaType: 'MOVIE', rating: 9, content: '' });
+      setReviewForm({ tmdbId: '', mediaType: 'MOVIE', mediaTitle: '', rating: 9, content: '' });
       notify('Review published successfully!');
     } catch (err) {
       notify(err.message, true);
@@ -261,6 +346,31 @@ export default function App() {
       notify('Review deleted');
     } catch (err) {
       notify(err.message, true);
+    }
+  };
+
+  const handleUpdateReview = async (reviewId, rating, content) => {
+    const trimmed = (content || '').trim();
+    if (!trimmed) {
+      notify('Review content cannot be empty', true);
+      return false;
+    }
+    try {
+      const updated = await apiRequest(`${API_BASE}/reviews/${reviewId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: Number(userId),
+          rating: Number(rating),
+          content: trimmed
+        })
+      });
+      setReviews((prev) => prev.map((r) => (r.id === reviewId ? updated : r)));
+      notify('Review updated successfully!');
+      return true;
+    } catch (err) {
+      notify(err.message, true);
+      return false;
     }
   };
 
@@ -309,6 +419,7 @@ export default function App() {
     setReviewForm({
       tmdbId: String(movieOrItem.tmdbId),
       mediaType: movieOrItem.mediaType || 'MOVIE',
+      mediaTitle: movieOrItem.title || '',
       rating: 9,
       content: ''
     });
@@ -322,14 +433,25 @@ export default function App() {
     handleSearchMovies(null, query);
   };
 
-  // If unauthenticated: Show full Auth screen
+  // If unauthenticated: Show Landing Page or Auth screen
   if (!currentUser) {
+    if (!showAuthScreen) {
+      return (
+        <LandingPage
+          theme={theme}
+          toggleTheme={toggleTheme}
+          toast={toast}
+          onGetStarted={() => setShowAuthScreen(true)}
+        />
+      );
+    }
     return (
       <AuthScreen
         theme={theme}
         toggleTheme={toggleTheme}
         toast={toast}
         notify={notify}
+        onBackToLanding={() => setShowAuthScreen(false)}
       />
     );
   }
@@ -409,7 +531,7 @@ export default function App() {
             onClick={() => setActiveTab('admin')}
           >
             <i className="bi bi-shield-lock-fill me-1 text-danger"></i>
-            <span>Admin Center 👑</span>
+            <span>Admin Center</span>
           </button>
         )}
       </nav>
@@ -422,9 +544,13 @@ export default function App() {
           items={items}
           onSelectList={(list) => setSelectedList(list)}
           onCreateList={handleCreateList}
+          onUpdateList={handleUpdateList}
           onDeleteList={handleDeleteList}
           onUpdateItemStatus={handleUpdateItemStatus}
           onRemoveItem={handleRemoveItem}
+          onAddMovie={handleAddFromSearch}
+          onCreateListAndAdd={handleCreateListAndAdd}
+          onFlagReview={handleFlagReview}
           onOpenReview={handleOpenReviewForMovie}
           onNavigateToSearch={() => setActiveTab('search')}
           onQuickSearch={handleQuickSearch}
@@ -442,7 +568,10 @@ export default function App() {
           watchlists={watchlists}
           selectedList={selectedList}
           onAddMovie={handleAddFromSearch}
+          onCreateListAndAdd={handleCreateListAndAdd}
+          onFlagReview={handleFlagReview}
           onOpenReview={handleOpenReviewForMovie}
+          onNavigateToWatchlists={() => setActiveTab('watchlists')}
         />
       )}
 
@@ -452,6 +581,7 @@ export default function App() {
           reviewForm={reviewForm}
           setReviewForm={setReviewForm}
           onAddReview={handleAddReview}
+          onUpdateReview={handleUpdateReview}
           onDeleteReview={handleDeleteReview}
           onFlagReview={handleFlagReview}
         />
@@ -463,12 +593,21 @@ export default function App() {
           currentUserId={userId}
           onFollowUser={handleFollowUser}
           onUnfollowUser={handleUnfollowUser}
+          watchlists={watchlists}
+          selectedList={selectedList}
+          onAddMovie={handleAddFromSearch}
+          onCreateListAndAdd={handleCreateListAndAdd}
+          onFlagReview={handleFlagReview}
+          onOpenReview={handleOpenReviewForMovie}
+          onNavigateToWatchlists={() => setActiveTab('watchlists')}
         />
       )}
 
       {activeTab === 'admin' && currentUser?.role === 'ROLE_ADMIN' && (
         <AdminTab notify={notify} />
       )}
+
+      <Footer />
     </div>
   );
 }

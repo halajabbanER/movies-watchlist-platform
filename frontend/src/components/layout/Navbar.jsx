@@ -19,20 +19,15 @@ export default function Navbar({ theme, toggleTheme, onBrandClick }) {
       <div className="nav-user-bar">
         <button
           type="button"
-          className="theme-toggle-btn d-flex align-items-center gap-1"
+          className="theme-toggle-btn"
           onClick={toggleTheme}
-          title="Toggle Light / Dark mode"
+          title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+          aria-label={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
         >
           {theme === 'light' ? (
-            <>
-              <i className="bi bi-moon-stars-fill"></i>
-              <span>Dark Mode</span>
-            </>
+            <i className="bi bi-moon-stars-fill"></i>
           ) : (
-            <>
-              <i className="bi bi-sun-fill text-warning"></i>
-              <span>Light Mode</span>
-            </>
+            <i className="bi bi-sun-fill text-warning"></i>
           )}
         </button>
 
@@ -45,7 +40,7 @@ export default function Navbar({ theme, toggleTheme, onBrandClick }) {
               <div className="user-meta">
                 <span className="user-name">{currentUser.username}</span>
                 <span className="user-role badge bg-primary-subtle text-primary border border-primary-subtle">
-                  {currentUser.role === 'ROLE_ADMIN' ? '👑 ADMIN' : 'USER'}
+                  {currentUser.role === 'ROLE_ADMIN' ? 'ADMIN' : 'USER'}
                 </span>
               </div>
             </div>

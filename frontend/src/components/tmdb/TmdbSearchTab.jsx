@@ -23,9 +23,34 @@ export default function TmdbSearchTab({
   watchlists,
   selectedList,
   onAddMovie,
-  onOpenReview
+  onCreateListAndAdd,
+  onFlagReview,
+  onOpenReview,
+  onNavigateToWatchlists
 }) {
   const [selectedMovieForDetails, setSelectedMovieForDetails] = useState(null);
+  const [moviePendingCollection, setMoviePendingCollection] = useState(null);
+  const [newListTitle, setNewListTitle] = useState('');
+  const [newListPublic, setNewListPublic] = useState(true);
+  const [isCreatingList, setIsCreatingList] = useState(false);
+
+  const handleAddMovieClick = (movie) => {
+    setNewListTitle('');
+    setNewListPublic(true);
+    setMoviePendingCollection(movie);
+  };
+
+  const handleCreateAndAddSubmit = async (e) => {
+    e.preventDefault();
+    if (!moviePendingCollection || !onCreateListAndAdd) return;
+    setIsCreatingList(true);
+    const ok = await onCreateListAndAdd(newListTitle, newListPublic, moviePendingCollection);
+    setIsCreatingList(false);
+    if (ok) {
+      setMoviePendingCollection(null);
+      setNewListTitle('');
+    }
+  };
 
   const handleFormSubmit = (e) => {
     e.preventDefault();
@@ -210,20 +235,26 @@ export default function TmdbSearchTab({
                       <button
                         type="button"
                         className="btn btn-primary btn-sm"
-                        onClick={() => onAddMovie(movie)}
+                        onClick={() => handleAddMovieClick(movie)}
                       >
-                        + Add to {selectedList ? `"${selectedList.title}"` : 'Watchlist'}
+                        + Add to Collection
                       </button>
                     ) : (
-                      <span
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={onNavigateToWatchlists}
                         style={{
                           fontSize: '0.78rem',
                           color: 'var(--accent-amber)',
-                          textAlign: 'center'
+                          background: 'rgba(245, 158, 11, 0.1)',
+                          border: '1px dashed var(--accent-amber)',
+                          textAlign: 'center',
+                          cursor: 'pointer'
                         }}
                       >
-                        Create a collection first
-                      </span>
+                        + Create a collection first
+                      </button>
                     )}
 
                     <button
@@ -248,7 +279,150 @@ export default function TmdbSearchTab({
           onAddMovie={onAddMovie}
           onOpenReview={onOpenReview}
           canAddToWatchlist={watchlists.length > 0}
+          watchlists={watchlists}
+          selectedList={selectedList}
+          onCreateListAndAdd={onCreateListAndAdd}
+          onFlagReview={onFlagReview}
+          onNavigateToWatchlists={onNavigateToWatchlists}
         />
+      )}
+
+      {moviePendingCollection && (
+        <div
+          className="public-list-modal-overlay"
+          onClick={() => setMoviePendingCollection(null)}
+        >
+          <div
+            className="public-list-modal"
+            style={{ maxWidth: '460px' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '12px'
+              }}
+            >
+              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0 }}>
+                Choose Collection
+              </h3>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setMoviePendingCollection(null)}
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '16px' }}>
+              Select which watchlist you want to add{' '}
+              <strong style={{ color: 'var(--text-main)' }}>
+                {moviePendingCollection.title}
+              </strong>{' '}
+              to:
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {watchlists.map((list) => {
+                const isCurrent = selectedList && Number(list.id) === Number(selectedList.id);
+                return (
+                  <button
+                    key={list.id}
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      width: '100%',
+                      padding: '12px 14px',
+                      textAlign: 'left',
+                      borderColor: isCurrent ? 'var(--accent-primary, #f59e0b)' : undefined
+                    }}
+                    onClick={() => {
+                      onAddMovie(moviePendingCollection, list.id);
+                      setMoviePendingCollection(null);
+                    }}
+                  >
+                    <span style={{ fontWeight: 700, fontSize: '0.95rem' }}>
+                      📁 {list.title}
+                    </span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      {isCurrent && (
+                        <span
+                          className="badge-pill"
+                          style={{
+                            background: 'rgba(245, 158, 11, 0.16)',
+                            color: '#d97706',
+                            fontSize: '0.72rem'
+                          }}
+                        >
+                          Current
+                        </span>
+                      )}
+                      <span
+                        style={{
+                          fontSize: '0.78rem',
+                          color: 'var(--text-muted)'
+                        }}
+                      >
+                        {list.isPublic ? '🌐 Public' : '🔒 Private'}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {onCreateListAndAdd && (
+              <form
+                onSubmit={handleCreateAndAddSubmit}
+                style={{
+                  marginTop: '18px',
+                  paddingTop: '16px',
+                  borderTop: '1px solid var(--border-subtle)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px'
+                }}
+              >
+                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                  ➕ Or create a new collection:
+                </div>
+                <input
+                  type="text"
+                  placeholder="New collection name (e.g. Weekend Favorites)..."
+                  value={newListTitle}
+                  onChange={(e) => setNewListTitle(e.target.value)}
+                  required
+                  style={{ marginBottom: 0 }}
+                />
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', color: 'var(--text-muted)', cursor: 'pointer', margin: 0 }}>
+                    <input
+                      type="checkbox"
+                      checked={newListPublic}
+                      onChange={(e) => setNewListPublic(e.target.checked)}
+                      style={{ width: 'auto', margin: 0 }}
+                    />
+                    <span>Public collection</span>
+                  </label>
+                  <button
+                    type="submit"
+                    className="btn btn-primary btn-sm"
+                    disabled={isCreatingList || !newListTitle.trim()}
+                  >
+                    {isCreatingList ? 'Creating...' : 'Create & Add'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
