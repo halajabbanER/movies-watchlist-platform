@@ -1,5 +1,6 @@
 package com.movies.security;
 
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -60,8 +61,9 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/", "/app", "/app/**", "/index.html", "/assets/**", "/favicon.ico", "/api/v1/health").permitAll()
+                        .requestMatchers("/", "/app", "/app/", "/app/**", "/index.html", "/assets/**", "/favicon.ico", "/error", "/api/v1/health").permitAll()
                         .requestMatchers("/api/users/register", "/api/users/login").permitAll()
                         .requestMatchers("/api/tmdb/**").permitAll()
                         .requestMatchers("/api/reviews/flagged", "/api/reviews/*/unflag", "/api/reviews/*/hide", "/api/reviews/*/admin").hasRole("ADMIN")
