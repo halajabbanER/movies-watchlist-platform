@@ -1,4 +1,4 @@
-export const API_BASE = 'http://localhost:8080/api';
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 export const TMDB_IMG = 'https://image.tmdb.org/t/p/w500';
 
 export async function apiRequest(url, options = {}, retries = 1) {
@@ -38,7 +38,7 @@ export async function apiRequest(url, options = {}, retries = 1) {
         await new Promise((resolve) => setTimeout(resolve, 1200));
         return apiRequest(url, options, retries - 1);
       }
-      throw new Error('فشل الاتصال بالسيرفر: تأكد من تشغيل خادم Backend على http://localhost:8080');
+      throw new Error('فشل الاتصال بالسيرفر: يرجى التحقق من الاتصال أو المحاولة لاحقاً');
     }
     throw err;
   }

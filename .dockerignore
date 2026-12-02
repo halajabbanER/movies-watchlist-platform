@@ -2,7 +2,16 @@
 .gitignore
 .idea
 .vscode
+.devcontainer
 target
 frontend/node_modules
+frontend/dist
+src/main/resources/static/app
 .m2
+.env
+.env.*
+!.env.example
+*.log
 README.md
+DEVELOPER_GUIDE.md
+docker-compose.yml
